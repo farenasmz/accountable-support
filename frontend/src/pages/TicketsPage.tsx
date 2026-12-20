@@ -12,6 +12,7 @@ export default function TicketsPage() {
   const priority = params.get("priority") ?? "";
   const organization = params.get("organization") ?? "";
   const assignee = params.get("assignee") ?? "";
+  const breachedOnly = params.get("sla") === "breached";
   const sort = params.get("sort") ?? "created";
   const order = params.get("order") ?? "desc";
 
@@ -53,7 +54,7 @@ export default function TicketsPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetchTickets({ q, status, priority, organization, assignee, sort, order }, controller.signal).then(
+    fetchTickets({ q, status, priority, organization, assignee, sla: breachedOnly ? "breached" : "", sort, order }, controller.signal).then(
       (result) => {
         setTickets(result.tickets);
         setError("");
@@ -63,13 +64,13 @@ export default function TicketsPage() {
       },
     );
     return () => controller.abort();
-  }, [q, status, priority, organization, assignee, sort, order, reloads]);
+  }, [q, status, priority, organization, assignee, breachedOnly, sort, order, reloads]);
 
-  const filtered = Boolean(q || status || priority || organization || assignee);
+  const filtered = Boolean(q || status || priority || organization || assignee || breachedOnly);
 
   function clearFilters() {
     setSearch("");
-    update({ q: "", status: "", priority: "", organization: "", assignee: "" });
+    update({ q: "", status: "", priority: "", organization: "", assignee: "", sla: "" });
   }
 
   function onSort(key: string, firstOrder: string) {
@@ -138,6 +139,14 @@ export default function TicketsPage() {
             <option value="none">Unassigned</option>
             {meta?.team.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
           </select>
+        </label>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={breachedOnly}
+            onChange={(e) => update({ sla: e.target.checked ? "breached" : "" })}
+          />
+          Breached only
         </label>
         {filtered && (
           <button type="button" className="button link" onClick={clearFilters}>Clear filters</button>

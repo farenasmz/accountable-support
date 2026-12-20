@@ -36,6 +36,7 @@ export interface TicketQuery {
   priority: string;
   organization: string;
   assignee: string;
+  sla: string;
   sort: string;
   order: string;
 }
@@ -47,6 +48,7 @@ export function fetchTickets(query: TicketQuery, signal?: AbortSignal) {
   if (query.priority) params.set("priority", query.priority);
   if (query.organization) params.set("organization_id", query.organization);
   if (query.assignee) params.set("assignee", query.assignee);
+  if (query.sla) params.set("sla", query.sla);
   params.set("sort", query.sort);
   params.set("order", query.order);
   return request<{ tickets: Ticket[]; total: number }>(`/api/tickets?${params}`, { signal });

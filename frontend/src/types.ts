@@ -1,6 +1,22 @@
 export type Priority = "Low" | "Normal" | "High" | "Urgent";
 export type Status = "New" | "Open" | "Waiting on customer" | "Solved";
 
+export type SlaState = "ok" | "at_risk" | "breached" | "met" | "missed";
+
+export interface SlaClock {
+  target_seconds: number;
+  due_at: string;
+  seconds_left: number;
+  state: SlaState;
+}
+
+export interface Sla {
+  first_reply: SlaClock;
+  solve: SlaClock;
+  breached: boolean;
+  at_risk: boolean;
+}
+
 export interface Ticket {
   id: number;
   subject: string;
@@ -9,6 +25,7 @@ export interface Ticket {
   created_at: string;
   first_answered_at: string | null;
   solved_at: string | null;
+  sla: Sla;
   contact: { id: number; name: string };
   organization: { id: number; name: string };
   assignee: { id: number; name: string } | null;

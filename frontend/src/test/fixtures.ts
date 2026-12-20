@@ -35,6 +35,12 @@ export function makeTicket(overrides: Partial<Ticket> = {}): Ticket {
     created_at: "2026-03-01T09:00:00Z",
     first_answered_at: "2026-03-01T09:30:00Z",
     solved_at: null,
+    sla: {
+      first_reply: { target_seconds: 14400, due_at: "2026-03-01T13:00:00Z", seconds_left: 12600, state: "met" },
+      solve: { target_seconds: 86400, due_at: "2026-03-02T09:00:00Z", seconds_left: 7200, state: "at_risk" },
+      breached: false,
+      at_risk: true,
+    },
     contact: { id: 1, name: "Sam Carter" },
     organization: { id: 1, name: "Harbor & Pine" },
     assignee: { id: 1, name: "Maya Brooks" },
