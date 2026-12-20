@@ -5,9 +5,12 @@ import type {
   Dashboard,
   Meta,
   NewTicket,
+  MessageKind,
   Rating,
   SatisfactionTicket,
   Ticket,
+  TicketChanges,
+  TicketDetail,
 } from "./types";
 
 export class ApiError extends Error {}
@@ -56,7 +59,23 @@ export function fetchTickets(query: TicketQuery, signal?: AbortSignal) {
 }
 
 export function fetchTicket(id: string) {
-  return request<Ticket>(`/api/tickets/${encodeURIComponent(id)}`);
+  return request<TicketDetail>(`/api/tickets/${encodeURIComponent(id)}`);
+}
+
+export function addMessage(id: number, kind: MessageKind, body: string) {
+  return request<TicketDetail>(`/api/tickets/${id}/messages`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ kind, body }),
+  });
+}
+
+export function changeTicket(id: number, changes: TicketChanges) {
+  return request<TicketDetail>(`/api/tickets/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(changes),
+  });
 }
 
 export function fetchSatisfaction(id: string) {

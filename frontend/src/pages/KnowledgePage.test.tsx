@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import App from "../App";
-import { articleSummaries, makeTicket } from "../test/fixtures";
+import { articleSummaries, makeDetail } from "../test/fixtures";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -30,7 +30,7 @@ function mockApi() {
       if (input === "/api/articles" && method === "POST") return json({ ...full, id: 16 }, 201);
       if (input === "/api/articles/1" && method === "PUT") return json({ ...full, ...JSON.parse(String(init?.body)) });
       if (input === "/api/articles/1" || input === "/api/articles/16") return json(full);
-      if (input === "/api/tickets/1001") return json(makeTicket());
+      if (input === "/api/tickets/1001") return json(makeDetail());
       if (input === "/api/tickets/1001/articles") return json({ articles: linked });
       if (input === "/api/tickets/1001/articles/2") {
         linked = method === "PUT" ? [articleSummaries[1]] : [];
