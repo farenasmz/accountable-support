@@ -1,4 +1,14 @@
-import type { Dashboard, Meta, NewTicket, Rating, SatisfactionTicket, Ticket } from "./types";
+import type {
+  Article,
+  ArticleInput,
+  ArticleSummary,
+  Dashboard,
+  Meta,
+  NewTicket,
+  Rating,
+  SatisfactionTicket,
+  Ticket,
+} from "./types";
 
 export class ApiError extends Error {}
 
@@ -11,7 +21,11 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   }
   if (!response.ok) {
     throw new ApiError(
-      response.status === 404 ? "Not found." : "Something went wrong. Please try again.",
+      response.status === 404
+        ? "Not found."
+        : response.status === 422
+          ? "Check that every field is filled in."
+          : "Something went wrong. Please try again.",
     );
   }
   return response.json() as Promise<T>;
@@ -82,4 +96,44 @@ export function resetMetaCache() {
 
 export function fetchDashboard() {
   return request<Dashboard>("/api/dashboard");
+}
+
+export function fetchArticles(q: string, category: string, signal?: AbortSignal) {
+  const params = new URLSearchParams();
+  if (q) params.set("q", q);
+  if (category) params.set("category", category);
+  return request<{ articles: ArticleSummary[]; total: number; categories: string[] }>(
+    `/api/articles?${params}`,
+    { signal },
+  );
+}
+
+export function fetchArticle(id: string) {
+  return request<Article>(`/api/articles/${encodeURIComponent(id)}`);
+}
+
+const json = (method: string, body: unknown): RequestInit => ({
+  method,
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+});
+
+export function createArticle(article: ArticleInput) {
+  return request<Article>("/api/articles", json("POST", article));
+}
+
+export function updateArticle(id: number, article: ArticleInput) {
+  return request<Article>(`/api/articles/${id}`, json("PUT", article));
+}
+
+export function fetchTicketArticles(ticketId: number) {
+  return request<{ articles: ArticleSummary[] }>(`/api/tickets/${ticketId}/articles`);
+}
+
+export function linkArticle(ticketId: number, articleId: number) {
+  return request<{ articles: ArticleSummary[] }>(`/api/tickets/${ticketId}/articles/${articleId}`, { method: "PUT" });
+}
+
+export function unlinkArticle(ticketId: number, articleId: number) {
+  return request<{ articles: ArticleSummary[] }>(`/api/tickets/${ticketId}/articles/${articleId}`, { method: "DELETE" });
 }

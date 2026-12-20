@@ -93,3 +93,35 @@ export interface Dashboard {
   }[];
   breaches: { priority: Priority; first_reply: number; solve: number }[];
 }
+
+export interface ArticleSummary {
+  id: number;
+  title: string;
+  category: string;
+  snippet: string;
+  updated_at: string;
+  ticket_count?: number;
+}
+
+export interface Article {
+  id: number;
+  title: string;
+  category: string;
+  body: string;
+  created_at: string;
+  updated_at: string;
+  tickets: {
+    id: number;
+    subject: string;
+    status: Status;
+    priority: Priority;
+    created_at: string;
+    organization: { name: string };
+  }[];
+}
+
+export interface ArticleInput {
+  title: string;
+  category: string;
+  body: string;
+}
