@@ -1,4 +1,13 @@
-import type { Article, ArticleInput, ArticleSummary, Meta, NewTicket, Ticket } from "./types";
+import type {
+  Article,
+  ArticleInput,
+  ArticleSummary,
+  Meta,
+  NewTicket,
+  Rating,
+  SatisfactionTicket,
+  Ticket,
+} from "./types";
 
 export class ApiError extends Error {}
 
@@ -45,6 +54,18 @@ export function fetchTickets(query: TicketQuery, signal?: AbortSignal) {
 
 export function fetchTicket(id: string) {
   return request<Ticket>(`/api/tickets/${encodeURIComponent(id)}`);
+}
+
+export function fetchSatisfaction(id: string) {
+  return request<SatisfactionTicket>(`/api/satisfaction/${encodeURIComponent(id)}`);
+}
+
+export function submitRating(id: number, score: number, comment: string) {
+  return request<Rating>(`/api/satisfaction/${id}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ rating: score, comment }),
+  });
 }
 
 export function createTicket(ticket: NewTicket) {

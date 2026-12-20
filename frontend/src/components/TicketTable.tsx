@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { formatAge, formatDateTime } from "../format";
 import type { Ticket } from "../types";
+import { RatingStars } from "./RatingStars";
 import { PriorityBadge, StatusBadge } from "./Badges";
 
 export const columns = [
@@ -12,6 +13,7 @@ export const columns = [
   { key: "status", label: "Status", firstOrder: "asc" },
   { key: "assignee", label: "Assignee", firstOrder: "asc" },
   { key: "created", label: "Created", firstOrder: "desc" },
+  { key: "rating", label: "Rating", firstOrder: "desc" },
 ] as const;
 
 interface Props {
@@ -58,6 +60,7 @@ export default function TicketTable({ tickets, sort, order, onSort }: Props) {
             <td><StatusBadge status={ticket.status} /></td>
             <td>{ticket.assignee?.name ?? <span className="muted">Unassigned</span>}</td>
             <td title={formatDateTime(ticket.created_at)}>{formatAge(ticket.created_at)}</td>
+            <td>{ticket.rating ? <RatingStars score={ticket.rating.score} /> : <span className="muted">-</span>}</td>
           </tr>
         ))}
       </tbody>
