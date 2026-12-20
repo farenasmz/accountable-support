@@ -19,6 +19,7 @@ What it does so far:
 - **Ticket list** (the landing page): search over subjects, customers, organizations and ticket numbers; filters by status, priority, organization and assignee; sort by clicking a column heading; the filters and sort are kept in the address.
 - **New ticket**: adds a ticket for a customer, with a subject, what they reported, a priority and an optional assignee. It starts as New.
 - **Ticket page**: the whole conversation, oldest first: the customer's messages, the team's replies, internal notes (shown in yellow) and a line for every change of status, priority or assignee. From the page you can reply, add an internal note, record the customer's answer, and change the status, priority or assignee. Replies and notes are written as the ticket's assignee. The first reply sets when the ticket was first answered; a note doesn't. Solving a ticket sets its solved time, and reopening it clears it.
+- **Customer satisfaction**: a solved ticket shows a link to its satisfaction page (`/satisfaction/<ticket number>`), where the customer rates the answer from 1 to 5 and can leave a comment. No email is sent, so open the link to try it. Each ticket can be rated once. The rating and comment show on the ticket page, and the ticket list has a sortable Rating column.
 
 Other commands:
 

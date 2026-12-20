@@ -1,4 +1,4 @@
-import type { MessageKind, Meta, NewTicket, Ticket, TicketChanges, TicketDetail } from "./types";
+import type { MessageKind, Meta, NewTicket, Rating, SatisfactionTicket, Ticket, TicketChanges, TicketDetail } from "./types";
 
 export class ApiError extends Error {}
 
@@ -56,6 +56,18 @@ export function changeTicket(id: number, changes: TicketChanges) {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(changes),
+  });
+}
+
+export function fetchSatisfaction(id: string) {
+  return request<SatisfactionTicket>(`/api/satisfaction/${encodeURIComponent(id)}`);
+}
+
+export function submitRating(id: number, score: number, comment: string) {
+  return request<Rating>(`/api/satisfaction/${id}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ rating: score, comment }),
   });
 }
 

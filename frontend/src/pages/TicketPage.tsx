@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import { addMessage, changeTicket, fetchMeta, fetchTicket } from "../api";
 import { PriorityBadge, StatusBadge } from "../components/Badges";
 import Conversation from "../components/Conversation";
+import SatisfactionPanel from "../components/SatisfactionPanel";
 import { formatDateTime } from "../format";
 import type { MessageKind, Meta, Priority, Status, TicketDetail } from "../types";
 
@@ -75,6 +76,7 @@ export default function TicketPage() {
               <section className="panel">
                 <Conversation items={ticket.timeline} />
               </section>
+              <SatisfactionPanel ticket={ticket} />
               <form className="panel composer" onSubmit={submit} aria-label="Add to the conversation">
                 <div className="composer-kinds" role="radiogroup" aria-label="What to add">
                   {COMPOSER_KINDS.map((k) => (
