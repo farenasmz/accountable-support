@@ -7,7 +7,9 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("ticket page", () => {
   it("shows the ticket's summary", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(makeTicket()))));
+    vi.stubGlobal("fetch", vi.fn(async (url: string) =>
+      new Response(JSON.stringify(url.endsWith("/articles") ? { articles: [] } : makeTicket())),
+    ));
     render(<MemoryRouter initialEntries={["/tickets/1001"]}><App /></MemoryRouter>);
     expect(await screen.findByRole("heading", { name: "Wifi drops every afternoon" })).toBeInTheDocument();
     expect(screen.getByText("Sam Carter, Harbor & Pine")).toBeInTheDocument();

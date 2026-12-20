@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { fetchTicket } from "../api";
 import { PriorityBadge, StatusBadge } from "../components/Badges";
+import TicketArticles from "../components/TicketArticles";
 import { formatDateTime } from "../format";
 import type { Ticket } from "../types";
 
@@ -46,6 +47,7 @@ export default function TicketPage() {
               <dd>{ticket.solved_at ? formatDateTime(ticket.solved_at) : "Not yet"}</dd>
             </dl>
           </section>
+          <TicketArticles ticketId={ticket.id} />
         </>
       )}
     </>

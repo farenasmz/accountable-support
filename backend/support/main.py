@@ -5,6 +5,7 @@ from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, field_validator
 from sqlalchemy import Engine, case, func, insert, or_, select
 
+from .articles import router as articles_router
 from .constants import PRIORITIES, STATUSES
 from .db import make_engine
 from .schema import contacts, organizations, team_members, ticket_messages, tickets
@@ -92,6 +93,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         yield
 
     app = FastAPI(title="Accountable Support", lifespan=lifespan)
+    app.include_router(articles_router)
 
     @app.get("/api/health")
     def health():
