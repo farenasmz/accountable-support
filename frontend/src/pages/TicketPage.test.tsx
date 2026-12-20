@@ -14,6 +14,29 @@ describe("ticket page", () => {
     expect(screen.getByText("Not yet", { selector: "dd" })).toBeInTheDocument();
   });
 
+  it("shows the targets with their time left", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(makeTicket()))));
+    render(<MemoryRouter initialEntries={["/tickets/1001"]}><App /></MemoryRouter>);
+    const targets = await screen.findByRole("region", { name: "Service targets" });
+    expect(targets).toHaveTextContent("Met");
+    expect(targets).toHaveTextContent("2 h left");
+    expect(targets).toHaveTextContent("Target 4 h");
+    expect(screen.queryByText("This ticket is past a target.")).not.toBeInTheDocument();
+  });
+
+  it("says when a ticket is past a target", async () => {
+    const ticket = makeTicket();
+    ticket.sla = {
+      ...ticket.sla,
+      breached: true,
+      solve: { ...ticket.sla.solve, state: "breached", seconds_left: -600 },
+    };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(ticket))));
+    render(<MemoryRouter initialEntries={["/tickets/1001"]}><App /></MemoryRouter>);
+    expect(await screen.findByText("This ticket is past a target.")).toBeInTheDocument();
+    expect(screen.getByText("10 min overdue")).toBeInTheDocument();
+  });
+
   it("shows the rating and the satisfaction link on a solved ticket", async () => {
     const rating = { score: 4, comment: "Fixed fast", created_at: "2026-03-02T10:00:00Z" };
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(makeTicket({ status: "Solved", rating })))));
