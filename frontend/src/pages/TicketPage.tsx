@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { fetchTicket } from "../api";
 import { PriorityBadge, StatusBadge } from "../components/Badges";
+import TicketArticles from "../components/TicketArticles";
 import SlaCell from "../components/SlaCell";
 import SatisfactionPanel from "../components/SatisfactionPanel";
 import { formatDateTime, formatDuration } from "../format";
@@ -48,6 +49,7 @@ export default function TicketPage() {
               <dd>{ticket.solved_at ? formatDateTime(ticket.solved_at) : "Not yet"}</dd>
             </dl>
           </section>
+          <TicketArticles ticketId={ticket.id} />
           <section className="panel sla-panel" aria-label="Service targets">
             <h2>Targets</h2>
             {ticket.sla.breached && <p className="sla-banner" role="status">This ticket is past a target.</p>}

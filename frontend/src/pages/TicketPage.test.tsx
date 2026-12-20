@@ -5,9 +5,17 @@ import { makeTicket } from "../test/fixtures";
 
 afterEach(() => vi.unstubAllGlobals());
 
+/** Serves the ticket, and an empty list of linked articles. */
+const ticketApi = (ticket: ReturnType<typeof makeTicket>) =>
+  vi.fn(async (url: string) =>
+    new Response(JSON.stringify(url.endsWith("/articles") ? { articles: [] } : ticket)),
+  );
+
 describe("ticket page", () => {
   it("shows the ticket's summary", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(makeTicket()))));
+    vi.stubGlobal("fetch", vi.fn(async (url: string) =>
+      new Response(JSON.stringify(url.endsWith("/articles") ? { articles: [] } : makeTicket())),
+    ));
     render(<MemoryRouter initialEntries={["/tickets/1001"]}><App /></MemoryRouter>);
     expect(await screen.findByRole("heading", { name: "Wifi drops every afternoon" })).toBeInTheDocument();
     expect(screen.getByText("Sam Carter, Harbor & Pine")).toBeInTheDocument();
@@ -31,7 +39,7 @@ describe("ticket page", () => {
       breached: true,
       solve: { ...ticket.sla.solve, state: "breached", seconds_left: -600 },
     };
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(ticket))));
+    vi.stubGlobal("fetch", ticketApi(ticket));
     render(<MemoryRouter initialEntries={["/tickets/1001"]}><App /></MemoryRouter>);
     expect(await screen.findByText("This ticket is past a target.")).toBeInTheDocument();
     expect(screen.getByText("10 min overdue")).toBeInTheDocument();
@@ -39,7 +47,7 @@ describe("ticket page", () => {
 
   it("shows the rating and the satisfaction link on a solved ticket", async () => {
     const rating = { score: 4, comment: "Fixed fast", created_at: "2026-03-02T10:00:00Z" };
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(makeTicket({ status: "Solved", rating })))));
+    vi.stubGlobal("fetch", ticketApi(makeTicket({ status: "Solved", rating })));
     render(<MemoryRouter initialEntries={["/tickets/1001"]}><App /></MemoryRouter>);
     expect(await screen.findByText("Fixed fast")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "4 out of 5" })).toBeInTheDocument();
@@ -47,7 +55,7 @@ describe("ticket page", () => {
   });
 
   it("does not show satisfaction on an open ticket", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(makeTicket()))));
+    vi.stubGlobal("fetch", ticketApi(makeTicket()));
     render(<MemoryRouter initialEntries={["/tickets/1001"]}><App /></MemoryRouter>);
     await screen.findByRole("heading", { name: "Wifi drops every afternoon" });
     expect(screen.queryByText("Customer satisfaction")).not.toBeInTheDocument();

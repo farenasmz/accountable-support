@@ -48,3 +48,8 @@ export function makeTicket(overrides: Partial<Ticket> = {}): Ticket {
     ...overrides,
   };
 }
+
+export const articleSummaries = [
+  { id: 1, title: "Resetting a staff password", category: "Accounts", snippet: "Passwords are reset from the admin page.", updated_at: "2026-03-01T09:00:00Z", ticket_count: 2 },
+  { id: 2, title: "Fixing double bookings", category: "Booking system", snippet: "Check the sync setting.", updated_at: "2026-03-01T09:00:00Z", ticket_count: 0 },
+];
