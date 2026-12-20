@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import { addMessage, changeTicket, fetchMeta, fetchTicket } from "../api";
 import { PriorityBadge, StatusBadge } from "../components/Badges";
 import Conversation from "../components/Conversation";
+import TicketArticles from "../components/TicketArticles";
 import SatisfactionPanel from "../components/SatisfactionPanel";
 import SlaCell from "../components/SlaCell";
 import { formatDateTime, formatDuration } from "../format";
@@ -90,6 +91,7 @@ export default function TicketPage() {
               </dd>
             </dl>
           </section>
+              <TicketArticles ticketId={ticket.id} />
               <section className="panel">
                 <Conversation items={ticket.timeline} />
               </section>

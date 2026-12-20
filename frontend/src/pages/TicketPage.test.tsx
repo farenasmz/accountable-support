@@ -17,6 +17,7 @@ function mockApi(respond?: (url: string, method: string, body: any) => unknown) 
       const body = init?.body ? JSON.parse(String(init.body)) : undefined;
       requests.push({ url: String(input), method, body });
       if (input === "/api/meta") return new Response(JSON.stringify(meta));
+      if (String(input).endsWith("/articles")) return new Response(JSON.stringify({ articles: [] }));
       if (respond) {
         const out = respond(String(input), method, body);
         if (out) return new Response(JSON.stringify(out));
@@ -31,6 +32,12 @@ function open() {
 }
 
 afterEach(() => vi.unstubAllGlobals());
+
+/** Serves the ticket, and an empty list of linked articles. */
+const ticketApi = (ticket: ReturnType<typeof makeDetail>) =>
+  vi.fn(async (url: string) =>
+    new Response(JSON.stringify(url.endsWith("/articles") ? { articles: [] } : ticket)),
+  );
 
 describe("ticket page", () => {
   it("shows the conversation in order with notes and changes marked", async () => {
@@ -63,7 +70,7 @@ describe("ticket page", () => {
       breached: true,
       solve: { ...ticket.sla.solve, state: "breached", seconds_left: -600 },
     };
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(ticket))));
+    vi.stubGlobal("fetch", ticketApi(ticket));
     render(<MemoryRouter initialEntries={["/tickets/1001"]}><App /></MemoryRouter>);
     expect(await screen.findByText("This ticket is past a target.")).toBeInTheDocument();
     expect(screen.getByText("10 min overdue")).toBeInTheDocument();
