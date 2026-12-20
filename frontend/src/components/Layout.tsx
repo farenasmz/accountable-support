@@ -3,6 +3,7 @@ import { NavLink, Outlet } from "react-router-dom";
 // Each feature adds its page here.
 const navItems = [
   { to: "/tickets", label: "Tickets" },
+  { to: "/dashboard", label: "Dashboard" },
   { to: "/knowledge", label: "Knowledge base" },
 ];
 

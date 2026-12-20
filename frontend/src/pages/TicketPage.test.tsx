@@ -54,7 +54,7 @@ describe("ticket page", () => {
   });
 
   it("shows the targets with their time left", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(makeDetail()))));
+    vi.stubGlobal("fetch", ticketApi(makeDetail()));
     render(<MemoryRouter initialEntries={["/tickets/1001"]}><App /></MemoryRouter>);
     const targets = await screen.findByRole("region", { name: "Service targets" });
     expect(targets).toHaveTextContent("Met");
@@ -86,7 +86,7 @@ describe("ticket page", () => {
   });
 
   it("does not show satisfaction on an open ticket", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(makeDetail()))));
+    vi.stubGlobal("fetch", ticketApi(makeDetail()));
     render(<MemoryRouter initialEntries={["/tickets/1001"]}><App /></MemoryRouter>);
     await screen.findByRole("heading", { name: "Wifi drops every afternoon" });
     expect(screen.queryByText("Customer satisfaction")).not.toBeInTheDocument();

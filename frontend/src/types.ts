@@ -99,6 +99,34 @@ export interface NewTicket {
   message: string;
 }
 
+export interface Dashboard {
+  generated_at: string;
+  summary: {
+    total_tickets: number;
+    open_tickets: number;
+    median_first_reply_hours: number | null;
+    median_solve_hours: number | null;
+    breached_tickets: number;
+    average_rating: number | null;
+    rating_count: number;
+  };
+  weekly: {
+    week_start: string;
+    tickets: number;
+    breached: number;
+    average_rating: number | null;
+    rating_count: number;
+  }[];
+  response_times: {
+    priority: Priority;
+    median_first_reply_hours: number | null;
+    median_solve_hours: number | null;
+    first_reply_target_hours: number;
+    solve_target_hours: number;
+  }[];
+  breaches: { priority: Priority; first_reply: number; solve: number }[];
+}
+
 export interface ArticleSummary {
   id: number;
   title: string;

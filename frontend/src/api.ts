@@ -2,6 +2,7 @@ import type {
   Article,
   ArticleInput,
   ArticleSummary,
+  Dashboard,
   Meta,
   NewTicket,
   MessageKind,
@@ -110,6 +111,10 @@ export function fetchMeta(): Promise<Meta> {
 
 export function resetMetaCache() {
   metaPromise = null;
+}
+
+export function fetchDashboard() {
+  return request<Dashboard>("/api/dashboard");
 }
 
 export function fetchArticles(q: string, category: string, signal?: AbortSignal) {
