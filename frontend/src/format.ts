@@ -1,4 +1,5 @@
 const dayMonth = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
+const weekLabel = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 const full = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "short",
@@ -22,4 +23,17 @@ export function formatAge(iso: string, now: Date = new Date()): string {
 
 export function formatDateTime(iso: string): string {
   return full.format(new Date(iso));
+}
+
+/** Hours as "45 min", "5.5 h" or "2.3 days". */
+export function formatHours(hours: number | null): string {
+  if (hours === null) return "None yet";
+  if (hours < 1) return `${Math.round(hours * 60)} min`;
+  if (hours < 48) return `${Math.round(hours * 10) / 10} h`;
+  return `${Math.round((hours / 24) * 10) / 10} days`;
+}
+
+/** "3 Nov" from a date such as 2026-11-03. */
+export function formatWeek(date: string): string {
+  return weekLabel.format(new Date(`${date}T00:00:00Z`));
 }

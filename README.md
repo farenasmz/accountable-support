@@ -18,6 +18,7 @@ What it does so far:
 
 - **Ticket list** (the landing page): search over subjects, customers, organizations and ticket numbers; filters by status, priority, organization and assignee; sort by clicking a column heading; the filters and sort are kept in the address.
 - **New ticket**: adds a ticket for a customer, with a subject, what they reported, a priority and an optional assignee. It starts as New.
+- **Dashboard**: figures and four charts over the last 13 weeks: ticket volume by week, satisfaction over time, median first reply and solve time by priority, and SLA breaches by priority.
 - **Ticket page**: a summary of one ticket. The conversation and actions come with the ticket detail feature.
 
 Other commands:

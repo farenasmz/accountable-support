@@ -1,4 +1,4 @@
-import type { Meta, NewTicket, Ticket } from "./types";
+import type { Dashboard, Meta, NewTicket, Ticket } from "./types";
 
 export class ApiError extends Error {}
 
@@ -64,4 +64,8 @@ export function fetchMeta(): Promise<Meta> {
 
 export function resetMetaCache() {
   metaPromise = null;
+}
+
+export function fetchDashboard() {
+  return request<Dashboard>("/api/dashboard");
 }
