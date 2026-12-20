@@ -2,13 +2,13 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
 from fastapi import FastAPI, HTTPException, Query
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import Engine, case, func, insert, or_, select
 
 from .constants import PRIORITIES, STATUSES
 from .dashboard import build_dashboard
 from .db import make_engine
-from .schema import contacts, organizations, team_members, ticket_messages, tickets
+from .schema import contacts, organizations, ratings, team_members, ticket_messages, tickets
 from .seed import database_is_empty, seed_database
 
 PRIORITY_RANK = case({p: i for i, p in enumerate(PRIORITIES)}, value=tickets.c.priority)
@@ -23,6 +23,7 @@ SORTS = {
     "status": STATUS_RANK,
     "assignee": func.lower(func.coalesce(team_members.c.name, "")),
     "created": tickets.c.created_at,
+    "rating": func.coalesce(ratings.c.rating, 0),
 }
 
 
@@ -49,6 +50,17 @@ class NewTicket(BaseModel):
         return value
 
 
+class NewRating(BaseModel):
+    rating: int = Field(ge=1, le=5)
+    comment: str | None = None
+
+    @field_validator("comment")
+    @classmethod
+    def tidy_comment(cls, value: str | None) -> str | None:
+        value = (value or "").strip()
+        return value or None
+
+
 def ticket_query():
     """Tickets joined to their customer, organization and assignee."""
     return (
@@ -58,11 +70,15 @@ def ticket_query():
             organizations.c.id.label("organization_id"),
             organizations.c.name.label("organization_name"),
             team_members.c.name.label("assignee_name"),
+            ratings.c.rating.label("rating"),
+            ratings.c.comment.label("rating_comment"),
+            ratings.c.created_at.label("rated_at"),
         )
         .select_from(
             tickets.join(contacts, tickets.c.contact_id == contacts.c.id)
             .join(organizations, contacts.c.organization_id == organizations.c.id)
             .outerjoin(team_members, tickets.c.assignee_id == team_members.c.id)
+            .outerjoin(ratings, ratings.c.ticket_id == tickets.c.id)
         )
     )
 
@@ -80,6 +96,11 @@ def ticket_json(row) -> dict:
         "organization": {"id": row.organization_id, "name": row.organization_name},
         "assignee": (
             {"id": row.assignee_id, "name": row.assignee_name} if row.assignee_id else None
+        ),
+        "rating": (
+            {"score": row.rating, "comment": row.rating_comment, "created_at": row.rated_at}
+            if row.rating is not None
+            else None
         ),
     }
 
@@ -183,6 +204,38 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         if row is None:
             raise HTTPException(404, "Ticket not found")
         return ticket_json(row)
+
+    @app.get("/api/satisfaction/{ticket_id}")
+    def get_satisfaction(ticket_id: int):
+        """What the customer's satisfaction page shows. Only solved tickets can be rated."""
+        with app.state.engine.connect() as conn:
+            row = conn.execute(ticket_query().where(tickets.c.id == ticket_id)).first()
+        if row is None or row.status != "Solved":
+            raise HTTPException(404, "Ticket not found")
+        data = ticket_json(row)
+        return {
+            "id": data["id"],
+            "subject": data["subject"],
+            "contact_name": data["contact"]["name"],
+            "assignee_name": data["assignee"]["name"] if data["assignee"] else None,
+            "rating": data["rating"],
+        }
+
+    @app.post("/api/satisfaction/{ticket_id}", status_code=201)
+    def rate_ticket(ticket_id: int, body: NewRating):
+        now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        with app.state.engine.begin() as conn:
+            row = conn.execute(ticket_query().where(tickets.c.id == ticket_id)).first()
+            if row is None or row.status != "Solved":
+                raise HTTPException(404, "Ticket not found")
+            if row.rating is not None:
+                raise HTTPException(409, "This ticket has already been rated")
+            conn.execute(
+                insert(ratings).values(
+                    ticket_id=ticket_id, rating=body.rating, comment=body.comment, created_at=now
+                )
+            )
+        return {"score": body.rating, "comment": body.comment, "created_at": now}
 
     @app.post("/api/tickets", status_code=201)
     def create_ticket(body: NewTicket):

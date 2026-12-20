@@ -20,6 +20,7 @@ What it does so far:
 - **New ticket**: adds a ticket for a customer, with a subject, what they reported, a priority and an optional assignee. It starts as New.
 - **Dashboard**: figures and four charts over the last 13 weeks: ticket volume by week, satisfaction over time, median first reply and solve time by priority, and SLA breaches by priority.
 - **Ticket page**: a summary of one ticket. The conversation and actions come with the ticket detail feature.
+- **Customer satisfaction**: a solved ticket shows a link to its satisfaction page (`/satisfaction/<ticket number>`), where the customer rates the answer from 1 to 5 and can leave a comment. No email is sent, so open the link to try it. Each ticket can be rated once. The rating and comment show on the ticket page, and the ticket list has a sortable Rating column.
 
 Other commands:
 
