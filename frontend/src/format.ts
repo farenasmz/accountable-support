@@ -21,6 +21,19 @@ export function formatAge(iso: string, now: Date = new Date()): string {
   return dayMonth.format(then);
 }
 
+/** "45 min", "3 h 20 min", "2 days 4 h". Rounds down to the unit shown. */
+export function formatDuration(totalSeconds: number): string {
+  const minutes = Math.floor(Math.abs(totalSeconds) / 60);
+  if (minutes < 1) return "under 1 min";
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return minutes % 60 ? `${hours} h ${minutes % 60} min` : `${hours} h`;
+  const days = Math.floor(hours / 24);
+  const rest = hours % 24;
+  const unit = days === 1 ? "day" : "days";
+  return rest ? `${days} ${unit} ${rest} h` : `${days} ${unit}`;
+}
+
 export function formatDateTime(iso: string): string {
   return full.format(new Date(iso));
 }

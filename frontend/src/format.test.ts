@@ -1,4 +1,4 @@
-import { formatAge, formatHours, formatWeek } from "./format";
+import { formatAge, formatDuration, formatHours, formatWeek } from "./format";
 
 const now = new Date("2026-03-10T12:00:00Z");
 
@@ -29,5 +29,20 @@ describe("formatHours", () => {
 describe("formatWeek", () => {
   it("shows the day and month", () => {
     expect(formatWeek("2026-11-03")).toBe("3 Nov");
+  });
+});
+
+describe("formatDuration", () => {
+  it("shows minutes, hours and days", () => {
+    expect(formatDuration(20)).toBe("under 1 min");
+    expect(formatDuration(45 * 60)).toBe("45 min");
+    expect(formatDuration(3 * 3600)).toBe("3 h");
+    expect(formatDuration(3 * 3600 + 20 * 60)).toBe("3 h 20 min");
+    expect(formatDuration(24 * 3600)).toBe("1 day");
+    expect(formatDuration(2 * 86400 + 4 * 3600)).toBe("2 days 4 h");
+  });
+
+  it("ignores the sign", () => {
+    expect(formatDuration(-90 * 60)).toBe("1 h 30 min");
   });
 });

@@ -62,9 +62,9 @@ nav { display: flex; flex-direction: column; gap: 4px; }
 .panel { background: var(--panel); border-radius: var(--radius); padding: 16px 20px; margin-bottom: 16px; }
 .table-panel { padding: 8px 8px 12px; overflow-x: auto; }
 table.tickets { width: 100%; border-collapse: collapse; }
-.tickets th, .tickets td { padding: 11px 10px; text-align: left; vertical-align: middle; white-space: nowrap; }
+.tickets th, .tickets td { padding: 11px 8px; text-align: left; vertical-align: middle; white-space: nowrap; }
 .tickets td:nth-child(3), .tickets td:nth-child(4) { white-space: normal; min-width: 110px; }
-.tickets td.subject { white-space: normal; min-width: 220px; font-weight: 500; }
+.tickets td.subject { white-space: normal; min-width: 200px; font-weight: 500; }
 .tickets td.subject a { color: var(--midnight); text-decoration: none; }
 .tickets td.subject a:hover { color: var(--cerulean); text-decoration: underline; }
 .tickets tbody tr:nth-child(even) { background: #f7fafa; }
@@ -158,6 +158,24 @@ label { display: block; font-weight: 500; }
 .chart-note { margin: 0 0 12px; font-size: 14px; }
 .error { color: var(--raspberry); }
 
+
+/* SLA targets */
+.sla { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.sla-ok, .sla-met { color: var(--green-text); }
+.sla-missed { color: var(--muted); }
+.sla-at_risk { color: #8a5a00; font-weight: 600; }
+.sla-breached { color: #c2294f; font-weight: 600; }
+.sla-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
+.sla-at_risk .sla-dot { background: var(--marigold); }
+.sla-breached .sla-dot { background: var(--raspberry); }
+.tickets tbody tr.row-breached { background: #fff1f4; }
+.sla-heading { font-size: 13px; color: var(--muted); font-weight: 600; padding: 4px 6px; }
+.filters .check { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+.sla-panel h2 { margin: 0 0 8px; font-size: 16px; }
+.sla-panel dl { display: grid; grid-template-columns: 140px 1fr; gap: 8px 12px; margin: 0; }
+.sla-panel dt { color: var(--muted); }
+.sla-panel dd { margin: 0; }
+.sla-banner { background: #fff1f4; color: #c2294f; border-radius: 10px; padding: 8px 12px; margin: 0 0 12px; font-weight: 600; }
 /* Customer satisfaction */
 .stars { white-space: nowrap; letter-spacing: 1px; }
 .star { color: var(--sea-mist); }
