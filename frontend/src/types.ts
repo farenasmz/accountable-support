@@ -14,6 +14,39 @@ export interface Ticket {
   assignee: { id: number; name: string } | null;
 }
 
+export type MessageKind = "customer" | "reply" | "note";
+
+export interface TimelineMessage {
+  type: "message";
+  id: number;
+  kind: MessageKind;
+  author: string | null;
+  body: string;
+  created_at: string;
+}
+
+export interface TimelineEvent {
+  type: "event";
+  id: number;
+  field: "status" | "priority" | "assignee";
+  old_value: string | null;
+  new_value: string | null;
+  actor: string | null;
+  created_at: string;
+}
+
+export type TimelineItem = TimelineMessage | TimelineEvent;
+
+export interface TicketDetail extends Ticket {
+  timeline: TimelineItem[];
+}
+
+export interface TicketChanges {
+  status?: Status;
+  priority?: Priority;
+  assignee_id?: number | null;
+}
+
 export interface Meta {
   statuses: Status[];
   priorities: Priority[];

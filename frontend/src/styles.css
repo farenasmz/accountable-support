@@ -145,3 +145,29 @@ label { display: block; font-weight: 500; }
 .summary dl { display: grid; grid-template-columns: 160px 1fr; gap: 10px 16px; margin: 0; }
 .summary dt { color: var(--muted); }
 .summary dd { margin: 0; }
+
+/* Ticket detail */
+.ticket-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+.ticket-layout .summary dl { grid-template-columns: 110px 1fr; font-size: 14px; }
+.summary h2 { font-size: 16px; margin: 0 0 12px; }
+.field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.field label { color: var(--muted); font-size: 13px; font-weight: 600; }
+.conversation { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.entry.message { border-radius: var(--radius); padding: 12px 16px; background: var(--page); }
+.entry.kind-reply { background: #dff7ef; }
+.entry.kind-note { background: #fff3d6; }
+.entry-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; font-size: 14px; }
+.entry-head time, .entry.change time { color: var(--muted); font-size: 13px; margin-left: auto; }
+.entry.change time { margin-left: 6px; }
+.entry-kind { font-size: 12px; font-weight: 600; color: var(--muted); }
+.kind-note .entry-kind { color: #8a5a00; }
+.entry-body { white-space: pre-wrap; margin: 8px 0 0; }
+.entry.change { color: var(--muted); font-size: 13px; text-align: center; }
+.composer-kinds { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.composer-kinds label { padding: 6px 12px; border-radius: 999px; background: var(--page); cursor: pointer; font-size: 14px; }
+.composer-kinds label.selected { background: var(--midnight); color: #fff; }
+.composer-kinds label { position: relative; }
+.composer-kinds input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.composer-kinds label:focus-within { outline: 3px solid var(--cerulean); outline-offset: 1px; }
+.composer-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; }
+.composer-footer .muted { margin: 0; font-size: 13px; }

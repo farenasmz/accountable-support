@@ -1,22 +1,112 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import App from "../App";
-import { makeTicket } from "../test/fixtures";
+import { resetMetaCache } from "../api";
+import { makeDetail, meta } from "../test/fixtures";
+
+let requests: { url: string; method: string; body: unknown }[] = [];
+
+function mockApi(respond?: (url: string, method: string, body: any) => unknown) {
+  requests = [];
+  resetMetaCache();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+      requests.push({ url: String(input), method, body });
+      if (input === "/api/meta") return new Response(JSON.stringify(meta));
+      if (respond) {
+        const out = respond(String(input), method, body);
+        if (out) return new Response(JSON.stringify(out));
+      }
+      return new Response(JSON.stringify(makeDetail()));
+    }),
+  );
+}
+
+function open() {
+  render(<MemoryRouter initialEntries={["/tickets/1001"]}><App /></MemoryRouter>);
+}
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe("ticket page", () => {
-  it("shows the ticket's summary", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(makeTicket()))));
-    render(<MemoryRouter initialEntries={["/tickets/1001"]}><App /></MemoryRouter>);
+  it("shows the conversation in order with notes and changes marked", async () => {
+    mockApi();
+    open();
     expect(await screen.findByRole("heading", { name: "Wifi drops every afternoon" })).toBeInTheDocument();
-    expect(screen.getByText("Sam Carter, Harbor & Pine")).toBeInTheDocument();
-    expect(screen.getByText("Not yet", { selector: "dd" })).toBeInTheDocument();
+    const list = screen.getByRole("list", { name: "Conversation" });
+    const entries = within(list).getAllByRole("listitem");
+    expect(entries).toHaveLength(4);
+    expect(entries[0]).toHaveTextContent("The wifi keeps dropping.");
+    expect(entries[2]).toHaveClass("kind-note");
+    expect(entries[2]).toHaveTextContent("Internal note");
+    expect(entries[3]).toHaveTextContent("Maya Brooks changed the status from New to Open");
   });
 
   it("says when the ticket does not exist", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 404 })));
     render(<MemoryRouter initialEntries={["/tickets/9"]}><App /></MemoryRouter>);
     expect(await screen.findByRole("alert")).toHaveTextContent("Not found");
+  });
+
+  it("sends a reply and shows the updated conversation", async () => {
+    const after = makeDetail({
+      timeline: [
+        ...makeDetail().timeline,
+        { type: "message", id: 9, kind: "reply", author: "Maya Brooks", body: "All fixed now.", created_at: "2026-03-01T10:00:00Z" },
+      ],
+    });
+    mockApi((_url, method) => (method === "POST" ? after : undefined));
+    open();
+    await screen.findByRole("heading", { name: "Wifi drops every afternoon" });
+    expect(screen.getByText("Written as Maya Brooks.")).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("Message"), "All fixed now.");
+    await userEvent.click(screen.getByRole("button", { name: "Send reply" }));
+    expect(await screen.findByText("All fixed now.", { selector: "p" })).toBeInTheDocument();
+    const post = requests.find((r) => r.method === "POST");
+    expect(post?.url).toBe("/api/tickets/1001/messages");
+    expect(post?.body).toEqual({ kind: "reply", body: "All fixed now." });
+    expect(screen.getByLabelText("Message")).toHaveValue("");
+  });
+
+  it("adds an internal note and records a customer's answer", async () => {
+    mockApi();
+    open();
+    await screen.findByRole("heading", { name: "Wifi drops every afternoon" });
+    await userEvent.click(screen.getByLabelText("Internal note"));
+    await userEvent.type(screen.getByLabelText("Message"), "Call them back");
+    await userEvent.click(screen.getByRole("button", { name: "Add note" }));
+    await userEvent.click(screen.getByLabelText("Customer's answer"));
+    await userEvent.type(screen.getByLabelText("Message"), "Still dropping");
+    await userEvent.click(screen.getByRole("button", { name: "Record answer" }));
+    const kinds = requests.filter((r) => r.method === "POST").map((r) => (r.body as { kind: string }).kind);
+    expect(kinds).toEqual(["note", "customer"]);
+  });
+
+  it("does not send an empty message", async () => {
+    mockApi();
+    open();
+    await screen.findByRole("heading", { name: "Wifi drops every afternoon" });
+    expect(screen.getByRole("button", { name: "Send reply" })).toBeDisabled();
+  });
+
+  it("changes status, priority and assignee", async () => {
+    mockApi();
+    open();
+    await screen.findByRole("heading", { name: "Wifi drops every afternoon" });
+    await screen.findByRole("option", { name: "Tom Reilly" });
+    await userEvent.selectOptions(screen.getByLabelText("Status"), "Solved");
+    await userEvent.selectOptions(screen.getByLabelText("Priority"), "Urgent");
+    await userEvent.selectOptions(screen.getByLabelText("Assignee"), "Unassigned");
+    const patches = requests.filter((r) => r.method === "PATCH");
+    expect(patches.map((p) => p.body)).toEqual([
+      { status: "Solved" },
+      { priority: "Urgent" },
+      { assignee_id: null },
+    ]);
+    expect(patches[0].url).toBe("/api/tickets/1001");
   });
 });

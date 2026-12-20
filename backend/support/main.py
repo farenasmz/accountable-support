@@ -3,11 +3,11 @@ from datetime import datetime, timezone
 
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, field_validator
-from sqlalchemy import Engine, case, func, insert, or_, select
+from sqlalchemy import Engine, case, func, insert, or_, select, update
 
 from .constants import PRIORITIES, STATUSES
 from .db import make_engine
-from .schema import contacts, organizations, team_members, ticket_messages, tickets
+from .schema import contacts, organizations, team_members, ticket_events, ticket_messages, tickets
 from .seed import database_is_empty, seed_database
 
 PRIORITY_RANK = case({p: i for i, p in enumerate(PRIORITIES)}, value=tickets.c.priority)
@@ -46,6 +46,55 @@ class NewTicket(BaseModel):
         if value not in PRIORITIES:
             raise ValueError(f"must be one of {', '.join(PRIORITIES)}")
         return value
+
+
+MESSAGE_KINDS = ["reply", "note", "customer"]
+
+
+class NewMessage(BaseModel):
+    kind: str
+    body: str
+
+    @field_validator("kind")
+    @classmethod
+    def known_kind(cls, value: str) -> str:
+        if value not in MESSAGE_KINDS:
+            raise ValueError(f"must be one of {', '.join(MESSAGE_KINDS)}")
+        return value
+
+    @field_validator("body")
+    @classmethod
+    def not_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("must not be empty")
+        return value
+
+
+class TicketChanges(BaseModel):
+    """Only the fields that are sent change. assignee_id null unassigns the ticket."""
+
+    status: str | None = None
+    priority: str | None = None
+    assignee_id: int | None = None
+
+    @field_validator("status")
+    @classmethod
+    def known_status(cls, value):
+        if value is not None and value not in STATUSES:
+            raise ValueError(f"must be one of {', '.join(STATUSES)}")
+        return value
+
+    @field_validator("priority")
+    @classmethod
+    def known_priority(cls, value):
+        if value is not None and value not in PRIORITIES:
+            raise ValueError(f"must be one of {', '.join(PRIORITIES)}")
+        return value
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def ticket_query():
@@ -171,17 +220,103 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             rows = conn.execute(query).all()
         return {"tickets": [ticket_json(r) for r in rows], "total": len(rows)}
 
+    def ticket_detail(conn, ticket_id: int) -> dict:
+        """The ticket with its conversation: messages and changes together, oldest first."""
+        row = conn.execute(ticket_query().where(tickets.c.id == ticket_id)).first()
+        if row is None:
+            raise HTTPException(404, "Ticket not found")
+        names = {m.id: m.name for m in conn.execute(select(team_members)).all()}
+        timeline = [
+            {
+                "type": "message",
+                "id": m.id,
+                "kind": m.kind,
+                "author": names.get(m.author_id) if m.author_id else None,
+                "body": m.body,
+                "created_at": m.created_at,
+            }
+            for m in conn.execute(select(ticket_messages).where(ticket_messages.c.ticket_id == ticket_id))
+        ] + [
+            {
+                "type": "event",
+                "id": e.id,
+                "field": e.field,
+                "old_value": e.old_value,
+                "new_value": e.new_value,
+                "actor": names.get(e.actor_id) if e.actor_id else None,
+                "created_at": e.created_at,
+            }
+            for e in conn.execute(select(ticket_events).where(ticket_events.c.ticket_id == ticket_id))
+        ]
+        # Messages come before changes made at the same moment, then by id.
+        timeline.sort(key=lambda item: (item["created_at"], item["type"] != "message", item["id"]))
+        return {**ticket_json(row), "timeline": timeline}
+
     @app.get("/api/tickets/{ticket_id}")
     def get_ticket(ticket_id: int):
         with app.state.engine.connect() as conn:
-            row = conn.execute(ticket_query().where(tickets.c.id == ticket_id)).first()
-        if row is None:
-            raise HTTPException(404, "Ticket not found")
-        return ticket_json(row)
+            return ticket_detail(conn, ticket_id)
+
+    @app.post("/api/tickets/{ticket_id}/messages", status_code=201)
+    def add_message(ticket_id: int, body: NewMessage):
+        """A reply or note is written as the ticket's assignee. A customer answer has no team author."""
+        now = now_iso()
+        with app.state.engine.begin() as conn:
+            ticket = conn.execute(select(tickets).where(tickets.c.id == ticket_id)).first()
+            if ticket is None:
+                raise HTTPException(404, "Ticket not found")
+            author_id = None if body.kind == "customer" else ticket.assignee_id
+            conn.execute(
+                insert(ticket_messages).values(
+                    ticket_id=ticket_id, kind=body.kind, author_id=author_id, body=body.body, created_at=now
+                )
+            )
+            if body.kind == "reply" and ticket.first_answered_at is None:
+                conn.execute(update(tickets).where(tickets.c.id == ticket_id).values(first_answered_at=now))
+            return ticket_detail(conn, ticket_id)
+
+    @app.patch("/api/tickets/{ticket_id}")
+    def change_ticket(ticket_id: int, changes: TicketChanges):
+        now = now_iso()
+        sent = changes.model_fields_set
+        with app.state.engine.begin() as conn:
+            ticket = conn.execute(select(tickets).where(tickets.c.id == ticket_id)).first()
+            if ticket is None:
+                raise HTTPException(404, "Ticket not found")
+            names = {m.id: m.name for m in conn.execute(select(team_members)).all()}
+            values: dict = {}
+            events: list[tuple[str, str | None, str | None]] = []
+            if changes.status is not None and changes.status != ticket.status:
+                values["status"] = changes.status
+                events.append(("status", ticket.status, changes.status))
+                if changes.status == "Solved":
+                    values["solved_at"] = now
+                elif ticket.status == "Solved":
+                    values["solved_at"] = None
+            if changes.priority is not None and changes.priority != ticket.priority:
+                values["priority"] = changes.priority
+                events.append(("priority", ticket.priority, changes.priority))
+            if "assignee_id" in sent and changes.assignee_id != ticket.assignee_id:
+                if changes.assignee_id is not None and changes.assignee_id not in names:
+                    raise HTTPException(422, "Unknown team member")
+                values["assignee_id"] = changes.assignee_id
+                events.append(("assignee", names.get(ticket.assignee_id), names.get(changes.assignee_id)))
+            if values:
+                conn.execute(update(tickets).where(tickets.c.id == ticket_id).values(**values))
+                # The change is recorded under the assignee the ticket has afterwards.
+                actor_id = values.get("assignee_id", ticket.assignee_id)
+                for field, old, new in events:
+                    conn.execute(
+                        insert(ticket_events).values(
+                            ticket_id=ticket_id, field=field, old_value=old, new_value=new,
+                            actor_id=actor_id, created_at=now,
+                        )
+                    )
+            return ticket_detail(conn, ticket_id)
 
     @app.post("/api/tickets", status_code=201)
     def create_ticket(body: NewTicket):
-        now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        now = now_iso()
         with app.state.engine.begin() as conn:
             if conn.execute(select(contacts.c.id).where(contacts.c.id == body.contact_id)).first() is None:
                 raise HTTPException(422, "Unknown customer")
