@@ -58,6 +58,21 @@ test("sorts by a column and keeps the filters in the address", async ({ page }) 
   await expect(rows(page).first().locator("td:nth-child(5)")).toHaveText("Low");
 });
 
+test("shows the targets and filters to breached tickets", async ({ page }) => {
+  await page.goto("/tickets");
+  await expect(rows(page).first().locator("td:nth-child(9)")).not.toBeEmpty();
+  await page.getByLabel("Breached only").click();
+  await expect(page.getByLabel("Breached only")).toBeChecked();
+  await expect(page).toHaveURL(/sla=breached/);
+  await expect(page.getByText("tickets match your filters")).toBeVisible();
+  const count = await rows(page).count();
+  expect(count).toBeGreaterThan(0);
+  expect(count).toBeLessThan(150);
+  await expect(rows(page).filter({ hasNot: page.locator(".sla-breached, .sla-missed") })).toHaveCount(0);
+  await rows(page).first().getByRole("link").click();
+  await expect(page.getByText("This ticket is past a target.")).toBeVisible();
+});
+
 test("opens a ticket from the list", async ({ page }) => {
   await page.goto("/tickets");
   const first = rows(page).first();

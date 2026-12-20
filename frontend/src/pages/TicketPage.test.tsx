@@ -14,6 +14,29 @@ describe("ticket page", () => {
     expect(screen.getByText("Not yet", { selector: "dd" })).toBeInTheDocument();
   });
 
+  it("shows the targets with their time left", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(makeTicket()))));
+    render(<MemoryRouter initialEntries={["/tickets/1001"]}><App /></MemoryRouter>);
+    const targets = await screen.findByRole("region", { name: "Service targets" });
+    expect(targets).toHaveTextContent("Met");
+    expect(targets).toHaveTextContent("2 h left");
+    expect(targets).toHaveTextContent("Target 4 h");
+    expect(screen.queryByText("This ticket is past a target.")).not.toBeInTheDocument();
+  });
+
+  it("says when a ticket is past a target", async () => {
+    const ticket = makeTicket();
+    ticket.sla = {
+      ...ticket.sla,
+      breached: true,
+      solve: { ...ticket.sla.solve, state: "breached", seconds_left: -600 },
+    };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(ticket))));
+    render(<MemoryRouter initialEntries={["/tickets/1001"]}><App /></MemoryRouter>);
+    expect(await screen.findByText("This ticket is past a target.")).toBeInTheDocument();
+    expect(screen.getByText("10 min overdue")).toBeInTheDocument();
+  });
+
   it("says when the ticket does not exist", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 404 })));
     render(<MemoryRouter initialEntries={["/tickets/9"]}><App /></MemoryRouter>);

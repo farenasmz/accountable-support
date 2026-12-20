@@ -54,6 +54,36 @@ describe("ticket list", () => {
     expect(screen.getByText("Unassigned", { selector: "td span" })).toBeInTheDocument();
   });
 
+  it("shows the time left on each target and flags a breach", async () => {
+    const clock = (state: "ok" | "breached" | "met", seconds_left: number) => ({
+      target_seconds: 3600, due_at: "2026-03-01T10:00:00Z", seconds_left, state,
+    });
+    const late = makeTicket({
+      id: 1003,
+      subject: "Server down",
+      sla: { first_reply: clock("breached", -2 * 3600), solve: clock("ok", 3 * 3600), breached: true, at_risk: false },
+    });
+    mockApi([makeTicket(), late]);
+    renderApp();
+    const row = (await screen.findByRole("link", { name: "Server down" })).closest("tr")!;
+    expect(row).toHaveClass("row-breached");
+    expect(within(row).getByText("2 h overdue")).toBeInTheDocument();
+    expect(within(row).getByText("3 h left")).toBeInTheDocument();
+    const normal = screen.getByRole("link", { name: "Wifi drops every afternoon" }).closest("tr")!;
+    expect(within(normal).getByText("Met")).toBeInTheDocument();
+    expect(within(normal).getByText("2 h left")).toBeInTheDocument();
+  });
+
+  it("filters to breached tickets and keeps that in the address", async () => {
+    mockApi();
+    const user = userEvent.setup();
+    renderApp();
+    await screen.findByText("Wifi drops every afternoon");
+    await user.click(screen.getByRole("checkbox", { name: "Breached only" }));
+    await waitFor(() => expect(new URLSearchParams(calls.at(-1)!.split("?")[1]).get("sla")).toBe("breached"));
+    expect(screen.getByText("2 tickets match your filters")).toBeInTheDocument();
+  });
+
   it("filters by status, priority, organization and assignee", async () => {
     mockApi();
     const user = userEvent.setup();

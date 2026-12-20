@@ -8,6 +8,7 @@ from sqlalchemy import Engine, case, func, insert, or_, select
 from .constants import PRIORITIES, STATUSES
 from .db import make_engine
 from .schema import contacts, organizations, team_members, ticket_messages, tickets
+from .sla import sla_for
 from .seed import database_is_empty, seed_database
 
 PRIORITY_RANK = case({p: i for i, p in enumerate(PRIORITIES)}, value=tickets.c.priority)
@@ -66,7 +67,7 @@ def ticket_query():
     )
 
 
-def ticket_json(row) -> dict:
+def ticket_json(row, now: datetime) -> dict:
     return {
         "id": row.id,
         "subject": row.subject,
@@ -75,6 +76,7 @@ def ticket_json(row) -> dict:
         "created_at": row.created_at,
         "first_answered_at": row.first_answered_at,
         "solved_at": row.solved_at,
+        "sla": sla_for(row.priority, row.created_at, row.first_answered_at, row.solved_at, now),
         "contact": {"id": row.contact_id, "name": row.contact_name},
         "organization": {"id": row.organization_id, "name": row.organization_name},
         "assignee": (
@@ -132,10 +134,13 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         priority: list[str] = Query(default=[]),
         organization_id: int | None = None,
         assignee: str = "",
+        sla: str = "",
         sort: str = "created",
         order: str = "desc",
     ):
-        """assignee is a team member's id, or "none" for unassigned tickets."""
+        """assignee is a team member's id, or "none" for unassigned tickets. sla=breached keeps tickets past a target."""
+        if sla not in ("", "breached"):
+            raise HTTPException(422, "sla must be breached")
         if sort not in SORTS:
             raise HTTPException(422, f"sort must be one of {', '.join(SORTS)}")
         if order not in ("asc", "desc"):
@@ -169,7 +174,11 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         query = query.order_by(column.desc() if order == "desc" else column.asc(), tickets.c.id.desc())
         with app.state.engine.connect() as conn:
             rows = conn.execute(query).all()
-        return {"tickets": [ticket_json(r) for r in rows], "total": len(rows)}
+        now = datetime.now(timezone.utc)
+        result = [ticket_json(r, now) for r in rows]
+        if sla == "breached":
+            result = [t for t in result if t["sla"]["breached"]]
+        return {"tickets": result, "total": len(result)}
 
     @app.get("/api/tickets/{ticket_id}")
     def get_ticket(ticket_id: int):
@@ -177,7 +186,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             row = conn.execute(ticket_query().where(tickets.c.id == ticket_id)).first()
         if row is None:
             raise HTTPException(404, "Ticket not found")
-        return ticket_json(row)
+        return ticket_json(row, datetime.now(timezone.utc))
 
     @app.post("/api/tickets", status_code=201)
     def create_ticket(body: NewTicket):
@@ -205,7 +214,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
                 )
             )
             row = conn.execute(ticket_query().where(tickets.c.id == ticket_id)).first()
-        return ticket_json(row)
+        return ticket_json(row, datetime.now(timezone.utc))
 
     return app
 

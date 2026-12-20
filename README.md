@@ -18,6 +18,7 @@ What it does so far:
 
 - **Ticket list** (the landing page): search over subjects, customers, organizations and ticket numbers; filters by status, priority, organization and assignee; sort by clicking a column heading; the filters and sort are kept in the address.
 - **New ticket**: adds a ticket for a customer, with a subject, what they reported, a priority and an optional assignee. It starts as New.
+- **SLA targets**: every priority has a target for the first reply and for solving (Urgent 1 hour and 4 hours, High 4 hours and 1 day, Normal 8 hours and 3 days, Low 1 day and 1 week), counted in calendar hours from when the ticket was created. The list has a column for each target showing the time left. A target close to running out shows an amber dot, and a ticket past one is flagged as breached in red. The **Breached only** box filters the list to breached tickets, and the ticket page has a Targets panel.
 - **Ticket page**: a summary of one ticket. The conversation and actions come with the ticket detail feature.
 
 Other commands:
