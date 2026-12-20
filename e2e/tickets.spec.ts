@@ -60,7 +60,7 @@ test("sorts by a column and keeps the filters in the address", async ({ page }) 
 
 test("shows the targets and filters to breached tickets", async ({ page }) => {
   await page.goto("/tickets");
-  await expect(rows(page).first().locator("td:nth-child(9)")).not.toBeEmpty();
+  await expect(rows(page).first().locator("td:nth-child(10)")).not.toBeEmpty();
   await page.getByLabel("Breached only").click();
   await expect(page.getByLabel("Breached only")).toBeChecked();
   await expect(page).toHaveURL(/sla=breached/);

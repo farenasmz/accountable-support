@@ -20,6 +20,7 @@ What it does so far:
 - **New ticket**: adds a ticket for a customer, with a subject, what they reported, a priority and an optional assignee. It starts as New.
 - **SLA targets**: every priority has a target for the first reply and for solving (Urgent 1 hour and 4 hours, High 4 hours and 1 day, Normal 8 hours and 3 days, Low 1 day and 1 week), counted in calendar hours from when the ticket was created. The list has a column for each target showing the time left. A target close to running out shows an amber dot, and a ticket past one is flagged as breached in red. The **Breached only** box filters the list to breached tickets, and the ticket page has a Targets panel.
 - **Ticket page**: a summary of one ticket. The conversation and actions come with the ticket detail feature.
+- **Customer satisfaction**: a solved ticket shows a link to its satisfaction page (`/satisfaction/<ticket number>`), where the customer rates the answer from 1 to 5 and can leave a comment. No email is sent, so open the link to try it. Each ticket can be rated once. The rating and comment show on the ticket page, and the ticket list has a sortable Rating column.
 
 Other commands:
 

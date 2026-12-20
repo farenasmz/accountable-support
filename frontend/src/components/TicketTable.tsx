@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { formatAge, formatDateTime } from "../format";
 import type { Ticket } from "../types";
 import SlaCell from "./SlaCell";
+import { RatingStars } from "./RatingStars";
 import { PriorityBadge, StatusBadge } from "./Badges";
 
 export const columns = [
@@ -13,6 +14,7 @@ export const columns = [
   { key: "status", label: "Status", firstOrder: "asc" },
   { key: "assignee", label: "Assignee", firstOrder: "asc" },
   { key: "created", label: "Created", firstOrder: "desc" },
+  { key: "rating", label: "Rating", firstOrder: "desc" },
 ] as const;
 
 const slaColumns = ["First reply", "Solve"];
@@ -66,6 +68,7 @@ export default function TicketTable({ tickets, sort, order, onSort }: Props) {
             <td title={formatDateTime(ticket.created_at)}>{formatAge(ticket.created_at)}</td>
             <td><SlaCell clock={ticket.sla.first_reply} /></td>
             <td><SlaCell clock={ticket.sla.solve} /></td>
+            <td>{ticket.rating ? <RatingStars score={ticket.rating.score} /> : <span className="muted">-</span>}</td>
           </tr>
         ))}
       </tbody>

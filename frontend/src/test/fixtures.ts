@@ -44,6 +44,7 @@ export function makeTicket(overrides: Partial<Ticket> = {}): Ticket {
     contact: { id: 1, name: "Sam Carter" },
     organization: { id: 1, name: "Harbor & Pine" },
     assignee: { id: 1, name: "Maya Brooks" },
+    rating: null,
     ...overrides,
   };
 }

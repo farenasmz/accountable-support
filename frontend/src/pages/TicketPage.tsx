@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { fetchTicket } from "../api";
 import { PriorityBadge, StatusBadge } from "../components/Badges";
 import SlaCell from "../components/SlaCell";
+import SatisfactionPanel from "../components/SatisfactionPanel";
 import { formatDateTime, formatDuration } from "../format";
 import type { Ticket } from "../types";
 
@@ -63,6 +64,7 @@ export default function TicketPage() {
               </dd>
             </dl>
           </section>
+          <SatisfactionPanel ticket={ticket} />
         </>
       )}
     </>

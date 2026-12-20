@@ -29,6 +29,21 @@ export interface Ticket {
   contact: { id: number; name: string };
   organization: { id: number; name: string };
   assignee: { id: number; name: string } | null;
+  rating: Rating | null;
+}
+
+export interface Rating {
+  score: number;
+  comment: string | null;
+  created_at: string;
+}
+
+export interface SatisfactionTicket {
+  id: number;
+  subject: string;
+  contact_name: string;
+  assignee_name: string | null;
+  rating: Rating | null;
 }
 
 export interface Meta {
