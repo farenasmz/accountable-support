@@ -23,7 +23,7 @@ describe("ticket page", () => {
   });
 
   it("shows the targets with their time left", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(makeTicket()))));
+    vi.stubGlobal("fetch", ticketApi(makeTicket()));
     render(<MemoryRouter initialEntries={["/tickets/1001"]}><App /></MemoryRouter>);
     const targets = await screen.findByRole("region", { name: "Service targets" });
     expect(targets).toHaveTextContent("Met");

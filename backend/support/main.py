@@ -7,6 +7,7 @@ from sqlalchemy import Engine, case, func, insert, or_, select
 
 from .articles import router as articles_router
 from .constants import PRIORITIES, STATUSES
+from .dashboard import build_dashboard
 from .db import make_engine
 from .schema import contacts, organizations, ratings, team_members, ticket_messages, tickets
 from .seed import database_is_empty, seed_database
@@ -121,6 +122,10 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     @app.get("/api/health")
     def health():
         return {"ok": True}
+
+    @app.get("/api/dashboard")
+    def dashboard():
+        return build_dashboard(app.state.engine)
 
     @app.get("/api/meta")
     def meta():
