@@ -142,3 +142,41 @@ def test_new_tickets_survive_a_restart(engine):
         body = second.get("/api/tickets").json()
     assert body["total"] == 151
     assert "Keep me" in [t["subject"] for t in body["tickets"]]
+
+
+def test_every_ticket_carries_its_targets(client):
+    for ticket in client.get("/api/tickets").json()["tickets"]:
+        sla = ticket["sla"]
+        assert sla["first_reply"]["state"] in {"ok", "at_risk", "breached", "met", "missed"}
+        assert sla["solve"]["state"] in {"ok", "at_risk", "breached", "met", "missed"}
+    one = client.get("/api/tickets/1001").json()
+    assert one["sla"]["first_reply"]["target_seconds"] > 0
+
+
+def test_breached_filter_keeps_only_tickets_past_a_target(client):
+    everything = client.get("/api/tickets").json()["tickets"]
+    breached = client.get("/api/tickets", params={"sla": "breached"}).json()
+    assert breached["total"] == len(breached["tickets"]) > 0
+    assert all(t["sla"]["breached"] for t in breached["tickets"])
+    assert breached["total"] == sum(t["sla"]["breached"] for t in everything)
+    assert breached["total"] < len(everything)
+
+
+def test_breached_filter_combines_with_other_filters(client):
+    tickets = client.get("/api/tickets", params={"sla": "breached", "status": "Open"}).json()["tickets"]
+    assert tickets and all(t["status"] == "Open" and t["sla"]["breached"] for t in tickets)
+
+
+def test_unknown_sla_filter_is_rejected(client):
+    assert client.get("/api/tickets", params={"sla": "soon"}).status_code == 422
+
+
+def test_a_new_ticket_starts_with_a_full_clock(client):
+    contact = client.get("/api/meta").json()["organizations"][0]["contacts"][0]["id"]
+    ticket = client.post(
+        "/api/tickets",
+        json={"subject": "Printer jam", "contact_id": contact, "priority": "Urgent", "message": "Help"},
+    ).json()
+    assert ticket["sla"]["first_reply"]["state"] == "ok"
+    assert 3500 < ticket["sla"]["first_reply"]["seconds_left"] <= 3600
+    assert not ticket["sla"]["breached"]
